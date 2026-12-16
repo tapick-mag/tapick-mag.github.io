@@ -15,6 +15,7 @@ python3 -m http.server 63122 --bind 127.0.0.1 --directory docs
 - `v4/inputs/content.json`: 글·분류·관련 자료. `state`는 `published` 또는 `draft`이며 draft는 출력하지 않습니다.
 - `v4/inputs/challenges.json`: 챌린지 주제. 접수 서버가 없으므로 `registration: "preparing"`만 허용하고 기수·일정·정원은 넣지 않습니다. 사이트에는 신청 제출 동작이 없습니다.
 - `v4/inputs/presentation.json`: 홈의 만드는 사람 소개.
+- `v4/inputs/resources.json`: 글에 딸리지 않은 그림 자료(`kind: "image"`). PNG 원본은 `v4/inputs/`에 두고 빌드가 `/downloads/<file>`로 바이트 그대로 복사하며, `/resources/<slug>/` 페이지를 만들고 `/resources/` 목록 맨 앞에 카드를 둡니다.
 - v4 공용 파일은 `site.css`, `site.js`, `data.js`입니다. 첫 공개본의 `style.css`, `app.js`는 남아 있는 `privacy/`, `receive/`, `resources/brand-assets/`, `404.html`이 계속 사용합니다.
 - 로고·심볼·Pretendard는 `brand/`, `answer/assets/` 원본을 바이트 그대로 복사합니다.
 - v4 빌드는 첫 공개본의 `/challenges/guide/`를 v4 챌린지 주제로 대체해 지우고 `sitemap.xml`을 새로 씁니다. 생성 목록은 `v4/generated.json`입니다.
