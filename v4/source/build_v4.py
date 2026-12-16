@@ -26,6 +26,11 @@ def tabs(categories,path,active=''):
 def search(path):return f'''<form class="search" role="search" method="get"><div class="field"><label for="q">글 찾기</label><input id="q" name="q" type="search" placeholder="제목·내용·도구 이름" autocomplete="off"></div><button type="submit">찾기</button><a class="reset" data-reset href="{to('posts/',path)}">초기화</a></form>'''
 def copybox(text,label='요청문 복사',kind='prompt'):
     return f'''<section class="copy-scope" data-copy-scope><pre class="copy-text" data-copy-text>{e(text)}</pre><button class="copy" type="button" data-copy="{kind}">{label}</button><p class="copy-status" data-copy-status role="status"></p></section>'''
+def empty_state(filtered,any_posts,path):
+    # No posts at all: say the first post is coming and point to resources. Otherwise the per-category / search wording.
+    if not any_posts:
+        return f'''<section class="empty" data-empty><h2>첫 글을 준비하고 있어요.</h2><p>그동안 자료를 둘러보세요.</p><a href="{to('resources/',path)}">자료 보기 ↗</a></section>'''
+    return f'''<section class="empty" data-empty {'hidden' if filtered else ''}><h2>{'찾는 글이 없어요.' if filtered else '아직 이 분류의 글이 없습니다.'}</h2><p>{'검색어를 바꾸거나 전체 글로 돌아가 보세요.' if filtered else '새 글을 준비하고 있어요. 다른 분류의 글을 먼저 읽어 보세요.'}</p><a href="{to('posts/',path)}">전체 글 읽기 ↗</a></section>'''
 def blocks(post):
     output=''
     for item in post['sections']:
@@ -69,14 +74,13 @@ def build(data,challenges,out,resources=None):
     for source,name in [(ROOT/'brand/1-logo.svg','tapick-logo.svg'),(ROOT/'brand/1-mark.svg','tapick-mark.svg'),(ROOT/'answer/assets/PretendardVariable.woff2','PretendardVariable.woff2'),(ROOT/'answer/assets/Pretendard-LICENSE.txt','Pretendard-LICENSE.txt')]:
         target=out/'assets'/name;target.parent.mkdir(exist_ok=True);shutil.copyfile(source,target);generated.append('assets/'+name)
     visible=[p for p in posts if p['state']=='published']
-    featured=next((p for p in visible if p['slug']==data['featured']),visible[0] if visible else None)
     for cat in [None]+cats:
         path='category/'+cat['key']+'/index.html' if cat else 'posts/index.html'
         intro=f'<section class="category-head"><p class="eyebrow">글 분류</p><h1>{e(cat["name"])}</h1><p>{e(cat["description"])}</p></section>' if cat else ''
         if not cat:
             intro='<section class="category-head"><p class="eyebrow">글</p><h1>읽고, 다시 써 보기</h1><p>AI 소식과 도구를 읽고 필요한 자료를 찾아보세요.</p></section>'
         filtered=[p for p in visible if not cat or p['primary_category']==cat['key']]
-        body=head(path)+f'''<main class="wrap" id="main">{intro}{tabs(cats,path,cat['key'] if cat else '')}<div class="section-title"><h2>{'최근 글' if not cat else '전체 글'}</h2><span class="meta" data-count>{len(filtered)}개</span></div>{search(path)}<div class="list" data-list>{''.join(card(p,cats,path) for p in filtered)}</div><section class="empty" data-empty {'hidden' if filtered else ''}><h2>{'찾는 글이 없어요.' if filtered else '아직 이 분류의 글이 없습니다.'}</h2><p>{'검색어를 바꾸거나 전체 글로 돌아가 보세요.' if filtered else '새 글을 준비하고 있어요. 다른 분류의 글을 먼저 읽어 보세요.'}</p><a href="{to('posts/',path)}">전체 글 읽기 ↗</a></section></main>'''+foot(path)
+        body=head(path)+f'''<main class="wrap" id="main">{intro}{tabs(cats,path,cat['key'] if cat else '')}<div class="section-title"><h2>{'최근 글' if not cat else '전체 글'}</h2><span class="meta" data-count>{len(filtered)}개</span></div>{search(path) if visible else ''}<div class="list" data-list>{''.join(card(p,cats,path) for p in filtered)}</div>{empty_state(filtered,bool(visible),path)}</main>'''+foot(path)
         write(path,page(cat['name'] if cat else '태픽 글 모음',body,path,cat['key'] if cat else ''))
     for post in posts:
         path='posts/'+post['slug']+'/index.html';cat=next(c for c in cats if c['key']==post['primary_category'])
@@ -89,7 +93,7 @@ def build(data,challenges,out,resources=None):
             resource_text=(V3/'inputs'/r['source']).read_text() if r['kind']=='skill' else post['prompt']+'\n'
             write('downloads/'+r['file'],resource_text)
             resource_path='resources/'+post['slug']+'/index.html'
-            resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('posts/'+post['slug']+'/',resource_path)}">← 글로 돌아가기</a><p class="eyebrow">관련 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body"><details class="resource-preview"><summary>파일 미리보기</summary><pre data-file-preview>{e(resource_text)}</pre></details><a class="download" data-download href="{to('downloads/'+r['file'],resource_path)}" download="{Path(r['file']).name}"><span>{Path(r['file']).name} 받기<small>{len(resource_text.encode()):,} bytes · UTF-8</small></span><span aria-hidden="true">↓</span></a><p>미리보기로 열리면 기기의 공유 메뉴에서 파일로 저장하세요.</p>{copybox('태픽 자료 · '+r['title']+'. '+r['intro'],'설명 복사','caption')}<p><a class="read" href="{to('posts/'+post['slug']+'/',resource_path)}">글 다시 읽기 ↗</a></p></div></main>'''+foot(resource_path)
+            resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('posts/'+post['slug']+'/',resource_path)}">← 글로 돌아가기</a><p class="eyebrow">관련 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body"><details class="resource-preview"><summary>파일 미리보기</summary><pre data-file-preview>{e(resource_text)}</pre></details><a class="download" data-download href="{to('downloads/'+r['file'],resource_path)}" download="{Path(r['file']).name}"><span>{Path(r['file']).name} 받기<small>{len(resource_text.encode()):,} bytes · UTF-8</small></span><span aria-hidden="true">↓</span></a><p>미리보기로 열리면 기기의 공유 메뉴에서 파일로 저장하세요.</p><p><a class="read" href="{to('posts/'+post['slug']+'/',resource_path)}">글 다시 읽기 ↗</a></p></div></main>'''+foot(resource_path)
             write(resource_path,page(r['title'],resource_body,resource_path))
         body=head(path)+f'''<main class="reading" id="main"><a class="back" href="{to('category/'+cat['key']+'/',path)}">← {e(cat['name'])} 글 읽기</a><p class="eyebrow" data-post-category="{cat['key']}">{e(cat['name'])}</p><h1>{e(post['title'])}</h1>{illustration(post,path)}<p class="intro">{e(post['summary'])}</p>{meta(post)}<div class="tags">{''.join('<span>#'+e(tag)+'</span>' for tag in post['tags'])}</div><div class="body">{blocks(post)}{extra}<section class="related" data-related><h2>관련 글</h2>{''.join(card(p,cats,path,'h3') for p in related_posts)}</section></div></main>'''+foot(path)
         write(path,page(post['title'],body,path))
@@ -97,7 +101,7 @@ def build(data,challenges,out,resources=None):
         # Standalone image resource: the page shows the original PNG (long-press to save on phones) and a download button.
         target=out/'downloads'/r['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(V3/'inputs'/r['source'],target);generated.append('downloads/'+r['file'])
         resource_path='resources/'+r['slug']+'/index.html';image=to('downloads/'+r['file'],resource_path);size=target.stat().st_size
-        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body"><img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p><p class="hint">{e(r['fact'])} <a href="{e(r['link']['url'])}">{e(r['link']['label'])} <span aria-hidden="true">↗</span></a></p>{copybox('태픽 자료 · '+r['title']+'. '+r['intro'],'설명 복사','caption')}</div></main>'''+foot(resource_path)
+        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body"><img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p><p class="hint">{e(r['fact'])} <a href="{e(r['link']['url'])}">{e(r['link']['label'])} <span aria-hidden="true">↗</span></a></p></div></main>'''+foot(resource_path)
         write(resource_path,page(r['title'],resource_body,resource_path))
     from landing import build_landing
     build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS,resources['resources'])
@@ -115,7 +119,11 @@ def build(data,challenges,out,resources=None):
     old=json.loads(manifest.read_text()).get('files',[]) if manifest.exists() else []
     for previous in set(old)-set(generated):
         stale=out/previous
-        if stale.is_file() and stale.resolve().is_relative_to(out.resolve()):stale.unlink()
+        if stale.is_file() and stale.resolve().is_relative_to(out.resolve()):
+            stale.unlink()
+            # Drop folders the removed file leaves empty (e.g. posts/<slug>/), never out itself.
+            folder=stale.parent
+            while folder!=out and folder.resolve().is_relative_to(out.resolve()) and not any(folder.iterdir()):folder.rmdir();folder=folder.parent
     manifest.write_text(json.dumps({'files':sorted(generated)},indent=2))
     print(json.dumps({'output':str(out),'categories':len(cats),'listedPosts':len(visible),'publishedPosts':sum(p['state']=='published' for p in posts),'cohorts':len(challenges['cohorts']),'generatedFiles':len(generated)},ensure_ascii=False))
 
