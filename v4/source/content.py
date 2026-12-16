@@ -65,6 +65,23 @@ def validate(data,challenges):
     require(len(pairs)==len(set(pairs)),'같은 주제의 기수 번호가 중복됐습니다.')
     return data,challenges
 
+def validate_resources(resources,data):
+    """Standalone resources (not attached to a post), e.g. an image guide. Shown first on /resources/."""
+    items=resources.get('resources',[]);require(isinstance(items,list),'resources는 목록이어야 합니다.')
+    taken={p['slug'] for p in data.get('posts',[]) if p.get('resource')}|{'brand-assets'};files=set()
+    for item in items:
+        slug=item.get('slug');require(key(slug),'자료 주소 키가 올바르지 않습니다.')
+        require(slug not in taken,f'{slug}: 이미 쓰는 자료 주소 키입니다.');taken.add(slug)
+        require(item.get('kind')=='image',f'{slug}: 따로 두는 자료는 image만 허용합니다.')
+        require(all(isinstance(item.get(f),str) and item[f].strip() for f in ['title','intro','alt','button','hint','fact']),f'{slug}: 제목·설명·대체 글·단추·안내·사실 표기가 필요합니다.')
+        require(all(type(item.get(f)) is int and item[f]>0 for f in ['width','height']),f'{slug}: 그림 크기는 양의 정수입니다.')
+        file=item.get('file','');require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*\.png',file or '') and file not in files,f'{slug}: 받을 파일 이름은 겹치지 않는 영문 소문자 .png입니다.');files.add(file)
+        src=(V3/'inputs'/item.get('source','')).resolve();require(src.is_relative_to((V3/'inputs').resolve()) and src.is_file() and src.suffix=='.png',f'{slug}: inputs 안의 PNG 원본이 필요합니다.')
+        head=src.read_bytes()[:24];require(head[:8]==b'\x89PNG\r\n\x1a\n' and (int.from_bytes(head[16:20],'big'),int.from_bytes(head[20:24],'big'))==(item['width'],item['height']),f'{slug}: PNG 원본이 아니거나 크기가 width·height와 다릅니다.')
+        link=item.get('link');require(isinstance(link,dict) and isinstance(link.get('label'),str) and link['label'] and str(link.get('url','')).startswith('https://'),f'{slug}: 공식 안내 링크(https)가 필요합니다.')
+    return resources
+def load_resources(path,data):return validate_resources(json.loads(Path(path).read_text()),data) if Path(path).exists() else {'resources':[]}
+
 def load(path,challenge_path):return validate(json.loads(Path(path).read_text()),json.loads(Path(challenge_path).read_text()))
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

@@ -3,7 +3,7 @@
 from pathlib import Path
 from posixpath import dirname,relpath
 import json,html,hashlib,shutil,argparse
-from content import V3,load,validate
+from content import V3,load,validate,load_resources
 ROOT=V3.parent
 
 def e(text):return html.escape(str(text),quote=True)
@@ -47,8 +47,9 @@ def illustration(post,path):
     art=post['art'];caption=CAPTIONS.get(art,post['summary'])
     return f'''<figure class="post-figure"><a href="{to('images/'+art.removesuffix('.svg')+'/',path)}" aria-label="그림 전체보기"><img class="cover" src="{to('assets/'+art,path)}" width="960" height="600" alt="{e(caption)}"></a><figcaption>태픽 자체 그림</figcaption><details class="image-actions"><summary>그림 전체보기·받기·설명 복사</summary><p>{e(caption)}</p><div class="action-row"><a href="{to('images/'+art.removesuffix('.svg')+'/',path)}">전체보기·확대 ↗</a><a download href="{to('assets/'+art,path)}">이미지 받기 ↓</a></div><div data-copy-scope><span data-copy-text hidden>{e(caption)}</span><button class="copy" data-copy="caption">짧은 설명 복사</button><p data-copy-status role="status" class="copy-status"></p></div></details></figure>'''
 
-def build(data,challenges,out):
-    validate(data,challenges);out=Path(out);out.mkdir(parents=True,exist_ok=True)
+def build(data,challenges,out,resources=None):
+    validate(data,challenges);out=Path(out)
+    resources=load_resources(V3/'inputs/resources.json',data) if resources is None else resources;out.mkdir(parents=True,exist_ok=True)
     generated=[]
     def write(path,text):
         file=out/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(text);generated.append(path)
@@ -92,8 +93,14 @@ def build(data,challenges,out):
             write(resource_path,page(r['title'],resource_body,resource_path))
         body=head(path)+f'''<main class="reading" id="main"><a class="back" href="{to('category/'+cat['key']+'/',path)}">← {e(cat['name'])} 글 읽기</a><p class="eyebrow" data-post-category="{cat['key']}">{e(cat['name'])}</p><h1>{e(post['title'])}</h1>{illustration(post,path)}<p class="intro">{e(post['summary'])}</p>{meta(post)}<div class="tags">{''.join('<span>#'+e(tag)+'</span>' for tag in post['tags'])}</div><div class="body">{blocks(post)}{extra}<section class="related" data-related><h2>관련 글</h2>{''.join(card(p,cats,path,'h3') for p in related_posts)}</section></div></main>'''+foot(path)
         write(path,page(post['title'],body,path))
+    for r in resources['resources']:
+        # Standalone image resource: the page shows the original PNG (long-press to save on phones) and a download button.
+        target=out/'downloads'/r['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(V3/'inputs'/r['source'],target);generated.append('downloads/'+r['file'])
+        resource_path='resources/'+r['slug']+'/index.html';image=to('downloads/'+r['file'],resource_path);size=target.stat().st_size
+        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body"><img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p><p class="hint">{e(r['fact'])} <a href="{e(r['link']['url'])}">{e(r['link']['label'])} <span aria-hidden="true">↗</span></a></p>{copybox('태픽 자료 · '+r['title']+'. '+r['intro'],'설명 복사','caption')}</div></main>'''+foot(resource_path)
+        write(resource_path,page(r['title'],resource_body,resource_path))
     from landing import build_landing
-    build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS)
+    build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS,resources['resources'])
     from challenges import build_challenges
     build_challenges(challenges,page,head,foot,to,write)
     # Retired first-build page replaced by the v4 challenge topics.
@@ -113,4 +120,4 @@ def build(data,challenges,out):
     print(json.dumps({'output':str(out),'categories':len(cats),'listedPosts':len(visible),'publishedPosts':sum(p['state']=='published' for p in posts),'cohorts':len(challenges['cohorts']),'generatedFiles':len(generated)},ensure_ascii=False))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--data',type=Path,default=V3/'inputs/content.json');parser.add_argument('--challenges',type=Path,default=V3/'inputs/challenges.json');parser.add_argument('--out',type=Path,default=ROOT/'docs');args=parser.parse_args();build(*load(args.data,args.challenges),args.out)
+    parser=argparse.ArgumentParser();parser.add_argument('--data',type=Path,default=V3/'inputs/content.json');parser.add_argument('--challenges',type=Path,default=V3/'inputs/challenges.json');parser.add_argument('--out',type=Path,default=ROOT/'docs');parser.add_argument('--resources',type=Path,default=V3/'inputs/resources.json');args=parser.parse_args();data,challenges=load(args.data,args.challenges);build(data,challenges,args.out,load_resources(args.resources,data))
