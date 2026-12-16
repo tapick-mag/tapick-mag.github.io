@@ -43,7 +43,7 @@ def validate(data,challenges):
             else:require(post.get('prompt'),f'{slug}: TXT로 받을 요청문이 없습니다.')
         slugs.append(slug)
     require(len(slugs)==len(set(slugs)),'중복된 글 주소 키입니다.')
-    require(data.get('featured') in slugs,'대표 글 주소 키를 확인하세요.')
+    require(data.get('featured') is None or data['featured'] in slugs,'대표 글 주소 키를 확인하세요.')
     require(challenges.get('registration')=='preparing','접수 서버가 없으므로 챌린지 신청은 preparing 상태만 허용합니다.')
     require(not challenges.get('cohorts'),'확정된 기수가 없으므로 공개 데이터에 기수를 넣지 않습니다.')
     topic_ids=[]

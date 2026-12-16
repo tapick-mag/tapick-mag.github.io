@@ -5,6 +5,7 @@ const href=path=>new URL(path,root).href;
 function card(post){const cat=data.categories.find(c=>c.key===post.primary_category);return `<article class="post-card" data-slug="${post.slug}" data-primary-category="${cat.key}"><a href="${href('posts/'+post.slug+'/')}"><div><p class="eyebrow">${esc(cat.name)}</p><h2>${esc(post.title)}</h2><p class="summary">${esc(post.summary)}</p><p class="meta">${esc(post.author)} · ${esc(post.published_at||post.created_at)}</p></div><img src="${href('assets/'+post.art)}" width="960" height="600" alt="${esc(post.title)}를 설명하는 태픽 자체 그림"></a></article>`;}
 function render(){
   const list=document.querySelector('[data-list]');if(!list)return;
+  if(!data.posts.some(p=>p.state==='published'))return; // no posts yet: keep the page's "첫 글을 준비하고 있어요." state
   const query=(new URLSearchParams(location.search).get('q')||'').trim();
   const category=document.body.dataset.category||'';
   const visible=data.posts.filter(p=>p.state==='published'&&(!category||p.primary_category===category));
