@@ -16,26 +16,21 @@
     }
   ],
   "waitlist_url": "https://docs.google.com/forms/d/e/1FAIpQLSdaYsocUIe5cWpilrbBMFsI5hg9qeZ3dOuqnAmPkNt2P7CLyQ/viewform",
-  "waitlist_topics": [
-    {
-      "id": "hand-off",
-      "title": "귀찮은 일 하나, AI한테 넘기기",
-      "dose": "하루 15분 × 3일",
-      "keeps": "내 일 전용 요청문 1개, 결과물 1개, 걸린 시간 전후"
-    },
-    {
-      "id": "catch-errors",
-      "title": "AI 틀린 거, 내가 잡기",
-      "dose": "하루 10분 × 3일",
-      "keeps": "질문·AI 답·정답 근거 카드 1장"
-    },
-    {
-      "id": "remake-listing",
-      "title": "안 팔리는 한 장, 다시 만들기",
-      "dose": "하루 20분 × 3일",
-      "keeps": "고친 사진·제목·소개 한 세트"
-    }
-  ],
+  "challenge": {
+    "eyebrow": "3일 챌린지",
+    "title": "제미나이 무료로 3일, 내 일 하나 끝내기",
+    "summary": "미뤄 둔 내 일 하나를 제미나이 무료 버전으로 끝내 보는 3일 챌린지예요.",
+    "button": "시작 전날 알림 받기",
+    "when": "2027년 1월 5일(화)~7일(목), 하루 15분",
+    "needs": "구글 계정 하나. 코딩 없음, 돈 안 듦",
+    "how": "매일 아침 그날 과제를 @tapick.mag 인스타그램 스토리에 올려요. 시작 전날 남겨 주신 연락처로 한 번 알려 드려요.",
+    "days": [
+      "맡길 내 일 하나 정하고, 그냥 시켜 보기 (첫 결과 저장)",
+      "상황·원하는 결과·형식을 넣어 다시 시키기 (전후 비교)",
+      "다듬어서 실제로 쓰고, 다음에도 쓸 질문 틀 하나 저장"
+    ],
+    "keeps": "끝낸 일 1개, 전후 두 장, 내 질문 틀 1개"
+  },
   "cohorts": [],
   "registration": "preparing"
 }

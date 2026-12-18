@@ -13,7 +13,7 @@ python3 -m http.server 63122 --bind 127.0.0.1 --directory docs
 ```
 
 - `v4/inputs/content.json`: 글·분류·관련 자료. `state`는 `published` 또는 `draft`이며 draft는 출력하지 않습니다. 지금은 글이 없고 분류 다섯 개만 있습니다. 글이 0편이면 `/posts/`와 `/category/<key>/`는 "첫 글을 준비하고 있어요."를 보여 줍니다. `featured`는 선택이며 적으면 있는 글 주소 키여야 합니다. 글의 `kind: "skill"` 자료는 `source`에 적은 `v4/inputs/` 안의 SKILL.md를 씁니다.
-- `v4/inputs/challenges.json`: 챌린지 주제. 접수 서버가 없으므로 `registration: "preparing"`만 허용하고 기수·일정·정원은 넣지 않습니다. 사이트는 아무것도 접수하지 않고, 대기 신청은 바깥 구글 폼 링크로만 받습니다. `waitlist_url`은 그 폼 주소이며 `https://docs.google.com/forms/`로 시작해야 하고 `/challenges/`의 '열리면 알려 주세요' 단추가 새 탭으로 엽니다. `waitlist_topics`(`id`, `title`, `dose` 분량, `keeps` 남는 것)는 `/challenges/`에 '준비 중' 카드로 순서대로 나옵니다. `topics`의 `"listed": false`는 `/challenges/topics/<id>/`와 그림 페이지는 계속 만들되 `/challenges/` 목록에서만 뺍니다.
+- `v4/inputs/challenges.json`: 확정된 챌린지 하나와 옛 챌린지 주제. `challenge`(`eyebrow` 작은 표시, `title`, `summary` 한 줄, `button`, `when`, `needs` 준비물, `how`, `days` 정확히 3개, `keeps` 끝나면 남는 것)가 `/challenges/`에 그대로 나오고, `how`의 `@tapick.mag`은 인스타그램 링크가 됩니다. 일정은 `when`에 글로 적고, 접수 서버가 없으므로 `registration: "preparing"`만 허용하며 `cohorts`(기수·정원)는 비워 둡니다. 사이트는 아무것도 접수하지 않고, 알림 신청은 바깥 구글 폼 링크로만 받습니다. `waitlist_url`은 그 폼 주소이며 `https://docs.google.com/forms/`로 시작해야 하고 `/challenges/`의 '시작 전날 알림 받기' 단추가 새 탭으로 엽니다. `topics`의 `"listed": false`는 `/challenges/topics/<id>/`와 그림 페이지는 계속 만들되 `/challenges/`에서 링크하지 않습니다.
 - `v4/inputs/presentation.json`: 홈의 만드는 사람 소개.
 - `v4/inputs/resources.json`: 글에 딸리지 않은 그림 자료(`kind: "image"`). PNG 원본은 `v4/inputs/`에 두고 빌드가 `/downloads/<file>`로 바이트 그대로 복사하며, `/resources/<slug>/` 페이지를 만들고 `/resources/` 목록 맨 앞에 카드를 둡니다. 첫 항목은 홈의 자료 칸에도 나옵니다. 선택 필드 `guide`(`eyebrow`, `heading`, `facts`: [이름, 값] 목록, `steps`, `prompts`, `note`)를 적으면 상세 페이지의 그림·받기 단추 아래에 같은 내용을 글로 두고 `prompts`는 줄마다 복사 단추를 붙입니다. 없으면 페이지는 그대로입니다.
 - v4 공용 파일은 `site.css`, `site.js`, `data.js`입니다. 첫 공개본의 `style.css`, `app.js`는 남아 있는 `privacy/`, `receive/`, `resources/brand-assets/`, `404.html`이 계속 사용합니다.
@@ -24,4 +24,4 @@ python3 -m http.server 63122 --bind 127.0.0.1 --directory docs
 
 `/`(=`/home/`), `/posts/`, `/posts/<slug>/`, `/category/<key>/`, `/resources/`, `/resources/<slug>/`, `/resources/brand-assets/`, `/challenges/`, `/challenges/topics/<id>/`, `/images/<name>/`, `/answer/`.
 
-기존 독립 서비스 `/answer/`와 브랜드 자료 다운로드 파일은 원본 그대로 보존합니다. 사이트에 회원가입·방문 추적·신청 접수 기능은 없습니다. 챌린지 대기 신청은 바깥 구글 폼으로만 받고, 받는 정보와 지우는 시점은 `/privacy/#challenge-waitlist`에 적습니다.
+기존 독립 서비스 `/answer/`와 브랜드 자료 다운로드 파일은 원본 그대로 보존합니다. 사이트에 회원가입·방문 추적·신청 접수 기능은 없습니다. 챌린지 알림 신청은 바깥 구글 폼으로만 받고, 받는 정보와 지우는 시점은 `/privacy/#challenge-waitlist`에 적습니다.

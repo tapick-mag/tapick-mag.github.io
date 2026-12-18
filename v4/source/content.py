@@ -50,11 +50,10 @@ def validate(data,challenges):
     for topic in challenges.get('topics',[]):
         require(key(topic.get('id')) and topic.get('title') and topic.get('description'),'챌린지 주제 ID·제목·설명이 필요합니다.');topic_ids.append(topic['id'])
     require(len(topic_ids)==len(set(topic_ids)),'챌린지 주제 ID가 중복됐습니다.')
-    require(challenges.get('waitlist_url','').startswith('https://docs.google.com/forms/'),'대기 신청 주소는 https://docs.google.com/forms/ 로 시작하는 구글 폼이어야 합니다.')
-    waitlist_ids=[]
-    for topic in challenges.get('waitlist_topics',[]):
-        require(key(topic.get('id')) and all(topic.get(f) for f in ['title','dose','keeps']),'대기 주제 ID·제목·분량·남는 것이 필요합니다.');waitlist_ids.append(topic['id'])
-    require(waitlist_ids and len(waitlist_ids)==len(set(waitlist_ids)),'대기 주제가 없거나 ID가 중복됐습니다.')
+    require(challenges.get('waitlist_url','').startswith('https://docs.google.com/forms/'),'알림 신청 주소는 https://docs.google.com/forms/ 로 시작하는 구글 폼이어야 합니다.')
+    challenge=challenges.get('challenge');require(isinstance(challenge,dict),'확정된 챌린지(challenge)가 필요합니다.')
+    require(all(isinstance(challenge.get(f),str) and challenge[f].strip() for f in ['eyebrow','title','summary','button','when','needs','how','keeps']),'챌린지 표시·제목·한 줄·버튼·언제·준비물·어떻게·남는 것이 비어 있습니다.')
+    days=challenge.get('days');require(isinstance(days,list) and len(days)==3 and all(isinstance(d,str) and d.strip() for d in days),'챌린지 days는 빈 값 없는 3개여야 합니다.')
     ids=[];pairs=[]
     for cohort in challenges.get('cohorts',[]):
         require(key(cohort.get('id')),'기수 고유 ID가 올바르지 않습니다.')
