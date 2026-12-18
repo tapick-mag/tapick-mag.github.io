@@ -50,6 +50,11 @@ def validate(data,challenges):
     for topic in challenges.get('topics',[]):
         require(key(topic.get('id')) and topic.get('title') and topic.get('description'),'챌린지 주제 ID·제목·설명이 필요합니다.');topic_ids.append(topic['id'])
     require(len(topic_ids)==len(set(topic_ids)),'챌린지 주제 ID가 중복됐습니다.')
+    require(challenges.get('waitlist_url','').startswith('https://docs.google.com/forms/'),'대기 신청 주소는 https://docs.google.com/forms/ 로 시작하는 구글 폼이어야 합니다.')
+    waitlist_ids=[]
+    for topic in challenges.get('waitlist_topics',[]):
+        require(key(topic.get('id')) and all(topic.get(f) for f in ['title','dose','keeps']),'대기 주제 ID·제목·분량·남는 것이 필요합니다.');waitlist_ids.append(topic['id'])
+    require(waitlist_ids and len(waitlist_ids)==len(set(waitlist_ids)),'대기 주제가 없거나 ID가 중복됐습니다.')
     ids=[];pairs=[]
     for cohort in challenges.get('cohorts',[]):
         require(key(cohort.get('id')),'기수 고유 ID가 올바르지 않습니다.')
