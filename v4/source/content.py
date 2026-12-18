@@ -78,6 +78,13 @@ def validate_resources(resources,data):
         file=item.get('file','');require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*\.png',file or '') and file not in files,f'{slug}: 받을 파일 이름은 겹치지 않는 영문 소문자 .png입니다.');files.add(file)
         src=(V3/'inputs'/item.get('source','')).resolve();require(src.is_relative_to((V3/'inputs').resolve()) and src.is_file() and src.suffix=='.png',f'{slug}: inputs 안의 PNG 원본이 필요합니다.')
         head=src.read_bytes()[:24];require(head[:8]==b'\x89PNG\r\n\x1a\n' and (int.from_bytes(head[16:20],'big'),int.from_bytes(head[20:24],'big'))==(item['width'],item['height']),f'{slug}: PNG 원본이 아니거나 크기가 width·height와 다릅니다.')
+        guide=item.get('guide')
+        if guide is not None:
+            # Optional text version shown under the image: strings, [label, value] facts, and non-empty string lists.
+            text=lambda v:isinstance(v,str) and v.strip()
+            require(isinstance(guide,dict) and all(text(guide.get(f)) for f in ['eyebrow','heading','note']),f'{slug}: guide의 머리·제목·주의는 글이어야 합니다.')
+            require(isinstance(guide.get('facts'),list) and guide['facts'] and all(isinstance(x,list) and len(x)==2 and all(text(v) for v in x) for x in guide['facts']),f'{slug}: guide.facts는 [이름, 값] 글 짝의 목록입니다.')
+            require(all(isinstance(guide.get(f),list) and guide[f] and all(text(v) for v in guide[f]) for f in ['steps','prompts']),f'{slug}: guide.steps·prompts는 글 목록입니다.')
         link=item.get('link');require(isinstance(link,dict) and isinstance(link.get('label'),str) and link['label'] and str(link.get('url','')).startswith('https://'),f'{slug}: 공식 안내 링크(https)가 필요합니다.')
     return resources
 def load_resources(path,data):return validate_resources(json.loads(Path(path).read_text()),data) if Path(path).exists() else {'resources':[]}
