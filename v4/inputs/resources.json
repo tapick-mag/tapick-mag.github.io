@@ -1,6 +1,21 @@
 {
   "resources": [
     {
+      "slug": "ai-interviewer",
+      "kind": "image",
+      "title": "AI 면접관 질문 복사본 + 역량 지도 한국어",
+      "intro": "앤드류 응의 AI 엔지니어 역량 지도(4축)를 한국어로 옮기고, Claude에게 채용 책임자처럼 나를 평가하게 한 질문을 그대로 담았어요(2026-12-18 직접 시험).",
+      "source": "ai-interviewer.png",
+      "file": "ai-interviewer.png",
+      "width": 1080,
+      "height": 1500,
+      "alt": "AI 엔지니어 역량 지도 4축: AI 앱 만들고 배포(평가·오류 분석), 소프트웨어 기본기, 코딩 에이전트 활용, 무엇을 만들지 정하기(제품 감각). 시작하는 법: Claude 새 채팅(시크릿 모드), 역량 지도 링크와 공개 이력 3줄과 공고를 넣고, 질문을 붙여 넣습니다. 질문: \"이 역량 지도로 채용 책임자처럼 나를 평가해. [내 이력, 공개된 것만] [공고] 붙일 이유와 떨어뜨릴 이유를 3개씩\", \"6개월이 있다면 무엇을 가장 먼저 채워야 해?\". AI 평가는 참고용이고 이름·회사·연락처는 넣지 말라는 안내가 있습니다.",
+      "button": "그림 받기",
+      "hint": "폰에서는 그림을 길게 눌러 '사진에 저장'을 고르세요.",
+      "fact": "AI 평가는 참고용이에요. 역량 지도 출처:",
+      "link": {"label": "deeplearning.ai", "url": "https://www.deeplearning.ai/resources/ai-engineering-skills"}
+    },
+    {
       "slug": "ai4all-guide",
       "kind": "image",
       "title": "부모님께 보내는 '모두의 AI' 한 장",
