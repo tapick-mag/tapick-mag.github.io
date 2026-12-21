@@ -22,5 +22,21 @@ function render(){
 const search=document.querySelector('.search');
 if(search)search.addEventListener('submit',event=>{event.preventDefault();const u=new URL(location.href);const q=new FormData(search).get('q').trim();if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');history.pushState(null,'',u);render();});
 addEventListener('popstate',render);render();
-document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const scope=button.closest('[data-copy-scope]'),status=scope.querySelector('[data-copy-status]');try{await navigator.clipboard.writeText(scope.querySelector('[data-copy-text]').textContent.trim());status.textContent='복사했어요.';}catch{status.textContent='위 내용을 선택해 복사해 주세요.';}}));
+// In-app browsers may lack or refuse navigator.clipboard: copy through a "copy" event instead. The selection is only there because WebKit needs one.
+function copyByEvent(node,text){
+  const selection=getSelection(),hidden=node.hidden;let copied=false;
+  const put=event=>{event.clipboardData.setData('text/plain',text);event.preventDefault();copied=true;};
+  document.addEventListener('copy',put);
+  try{node.hidden=false;selection.selectAllChildren(node);return document.execCommand('copy')&&copied;}
+  catch{return false;}
+  finally{document.removeEventListener('copy',put);node.hidden=hidden;selection.removeAllRanges();}
+}
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
+  const scope=button.closest('[data-copy-scope]'),status=scope.querySelector('[data-copy-status]'),node=scope.querySelector('[data-copy-text]'),text=node.textContent.trim();
+  let copied=true;
+  try{await navigator.clipboard.writeText(text);}catch{copied=copyByEvent(node,text);}
+  if(copied)getSelection().removeAllRanges();
+  else if(node.getClientRects().length)getSelection().selectAllChildren(node); // leave the visible text selected for a manual copy
+  status.textContent=copied?'복사했어요.':'위 내용을 선택해 복사해 주세요.';
+}));
 const zoom=document.querySelector("[data-zoom]");if(zoom)zoom.addEventListener("click",()=>{const view=document.querySelector("[data-image-view]");view.classList.toggle("zoomed");zoom.textContent=view.classList.contains("zoomed")?"화면에 맞추기":"원본 크기로 확대";});
