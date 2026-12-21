@@ -77,7 +77,7 @@ def validate_resources(resources,data):
         slug=item.get('slug');require(key(slug),'자료 주소 키가 올바르지 않습니다.')
         require(slug not in taken,f'{slug}: 이미 쓰는 자료 주소 키입니다.');taken.add(slug)
         require(item.get('kind')=='image',f'{slug}: 따로 두는 자료는 image만 허용합니다.')
-        require(all(isinstance(item.get(f),str) and item[f].strip() for f in ['title','intro','alt','button','hint','fact']),f'{slug}: 제목·설명·대체 글·단추·안내·사실 표기가 필요합니다.')
+        require(all(isinstance(item.get(f),str) and item[f].strip() for f in ['title','intro','alt','button','hint']),f'{slug}: 제목·설명·대체 글·단추·안내가 필요합니다.')
         require(all(type(item.get(f)) is int and item[f]>0 for f in ['width','height']),f'{slug}: 그림 크기는 양의 정수입니다.')
         file=item.get('file','');require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*\.png',file or '') and file not in files,f'{slug}: 받을 파일 이름은 겹치지 않는 영문 소문자 .png입니다.');files.add(file)
         src=(V3/'inputs'/item.get('source','')).resolve();require(src.is_relative_to((V3/'inputs').resolve()) and src.is_file() and src.suffix=='.png',f'{slug}: inputs 안의 PNG 원본이 필요합니다.')
@@ -89,7 +89,20 @@ def validate_resources(resources,data):
             require(isinstance(guide,dict) and all(text(guide.get(f)) for f in ['eyebrow','heading','note']),f'{slug}: guide의 머리·제목·주의는 글이어야 합니다.')
             require(isinstance(guide.get('facts'),list) and guide['facts'] and all(isinstance(x,list) and len(x)==2 and all(text(v) for v in x) for x in guide['facts']),f'{slug}: guide.facts는 [이름, 값] 글 짝의 목록입니다.')
             require(all(isinstance(guide.get(f),list) and guide[f] and all(text(v) for v in guide[f]) for f in ['steps','prompts']),f'{slug}: guide.steps·prompts는 글 목록입니다.')
-        link=item.get('link');require(isinstance(link,dict) and isinstance(link.get('label'),str) and link['label'] and str(link.get('url','')).startswith('https://'),f'{slug}: 공식 안내 링크(https)가 필요합니다.')
+        if 'title_lines' in item:
+            # Optional line breaks for the page's h1: the lines joined by a space are the title.
+            lines=item['title_lines']
+            require(isinstance(lines,list) and lines and all(isinstance(x,str) and x.strip() for x in lines) and ' '.join(lines)==item['title'],f'{slug}: title_lines는 빈칸으로 이으면 title과 같은 글 목록이어야 합니다.')
+        if 'copy' in item:
+            copy=item['copy']
+            # Optional copy box shown above the image: the text to copy, a one-line template and a caution.
+            require(isinstance(copy,dict) and all(isinstance(copy.get(f),str) and copy[f].strip() for f in ['heading','text','button','template_heading','template','note']),f'{slug}: copy의 제목·글·단추·틀 제목·틀·주의는 비지 않은 글이어야 합니다.')
+            if 'hint' in copy:require(isinstance(copy['hint'],str) and copy['hint'].strip(),f'{slug}: copy.hint는 비지 않은 글이어야 합니다.')
+            if 'examples' in copy:require(isinstance(copy['examples'],list) and copy['examples'] and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) and v.strip() for v in x) for x in copy['examples']),f'{slug}: copy.examples는 [이름, 글] 짝의 목록이어야 합니다.')
+        if 'fact' in item or 'link' in item:
+            # Optional source line: fact and link come together or not at all.
+            fact,link=item.get('fact'),item.get('link')
+            require(isinstance(fact,str) and fact.strip() and isinstance(link,dict) and isinstance(link.get('label'),str) and link['label'] and str(link.get('url','')).startswith('https://'),f'{slug}: 사실 표기(fact)와 공식 안내 링크(link, https)는 둘 다 있거나 둘 다 없어야 합니다.')
     return resources
 def load_resources(path,data):return validate_resources(json.loads(Path(path).read_text()),data) if Path(path).exists() else {'resources':[]}
 
