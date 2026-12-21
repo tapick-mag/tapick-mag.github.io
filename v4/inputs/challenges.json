@@ -4,15 +4,33 @@
       "id": "vibe-coding",
       "title": "작은 웹 화면 만들기",
       "description": "작은 화면을 만들고 글과 동작을 직접 확인하는 챌린지입니다.",
-      "art": "vibe-coding.svg"
+      "art": "vibe-coding.svg",
+      "listed": false
     },
     {
       "id": "prompt-lab",
       "title": "요청문을 함께 고쳐 보기",
       "description": "같은 입력과 기준으로 요청문의 차이를 읽는 챌린지입니다.",
-      "art": "prompt-lab.svg"
+      "art": "prompt-lab.svg",
+      "listed": false
     }
   ],
+  "waitlist_url": "https://docs.google.com/forms/d/e/1FAIpQLSdaYsocUIe5cWpilrbBMFsI5hg9qeZ3dOuqnAmPkNt2P7CLyQ/viewform",
+  "challenge": {
+    "eyebrow": "3일 챌린지",
+    "title": "제미나이 무료로 3일, 내 일 하나 끝내기",
+    "summary": "미뤄 둔 내 일 하나를 제미나이 무료 버전으로 끝내 보는 3일 챌린지예요.",
+    "button": "시작 전날 알림 받기",
+    "when": "2027년 1월 5일(화)~7일(목), 하루 15분",
+    "needs": "구글 계정 하나. 코딩 없음, 돈 안 듦",
+    "how": "매일 아침 태픽이 그날 과제를 @tapick.mag 인스타그램 스토리에 올려요. 지난 과제는 하이라이트 '챌린지'에 모아 둬요. 시작 전날 남겨 주신 연락처로 한 번 알려 드려요.",
+    "days": [
+      "맡길 내 일 하나 정하고, 그냥 시켜 보기 (첫 결과 저장)",
+      "상황·원하는 결과·형식을 넣어 다시 시키기 (전후 비교)",
+      "다듬어서 실제로 쓰고, 다음에도 쓸 질문 틀 하나 저장"
+    ],
+    "keeps": "끝낸 일 1개, 전후 두 장, 내 질문 틀 1개"
+  },
   "cohorts": [],
   "registration": "preparing"
 }
