@@ -98,6 +98,7 @@ def validate_resources(resources,data):
             # Optional copy box shown above the image: the text to copy, a one-line template and a caution.
             require(isinstance(copy,dict) and all(isinstance(copy.get(f),str) and copy[f].strip() for f in ['heading','text','button','template_heading','template','note']),f'{slug}: copy의 제목·글·단추·틀 제목·틀·주의는 비지 않은 글이어야 합니다.')
             if 'hint' in copy:require(isinstance(copy['hint'],str) and copy['hint'].strip(),f'{slug}: copy.hint는 비지 않은 글이어야 합니다.')
+            if 'template_hint' in copy:require(isinstance(copy['template_hint'],str) and copy['template_hint'].strip(),f'{slug}: copy.template_hint는 비지 않은 글이어야 합니다.')
             if 'examples' in copy:require(isinstance(copy['examples'],list) and copy['examples'] and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) and v.strip() for v in x) for x in copy['examples']),f'{slug}: copy.examples는 [이름, 글] 짝의 목록이어야 합니다.')
         if 'fact' in item or 'link' in item:
             # Optional source line: fact and link come together or not at all.
