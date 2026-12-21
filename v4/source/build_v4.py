@@ -39,7 +39,8 @@ def resource_copy(copy):
     if not copy:return ''
     examples=''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k,v in copy.get('examples',[]))
     if examples:examples=f'<dl class="copy-examples">{examples}</dl>'
-    return f'''<section class="resource-copy"><h2>{e(copy['heading'])}</h2>{copybox(copy['text'],e(copy['button']),hint=copy.get('hint',''))}<h2>{e(copy['template_heading'])}</h2><p><strong>{e(copy['template'])}</strong></p>{examples}<p class="notice">{e(copy['note'])}</p></section>'''
+    template_hint=f'<p class="copy-hint">{e(copy["template_hint"])}</p>' if 'template_hint' in copy else ''
+    return f'''<section class="resource-copy"><h2>{e(copy['heading'])}</h2>{copybox(copy['text'],e(copy['button']),hint=copy.get('hint',''))}<h2>{e(copy['template_heading'])}</h2><p><strong>{e(copy['template'])}</strong></p>{template_hint}{examples}<p class="notice">{e(copy['note'])}</p></section>'''
 def resource_title(r):
     # h1 of a resource page. Optional "title_lines" only sets where a narrow screen may break it; the text stays the title.
     return ' '.join(f'<span class="title-line">{e(x)}</span>' for x in r['title_lines']) if 'title_lines' in r else e(r['title'])
