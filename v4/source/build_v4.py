@@ -24,8 +24,9 @@ def tabs(categories,path,active=''):
     links=[('','전체')]+[(c['key'],c['name']) for c in categories]
     return '<nav class="tabs" aria-label="글 분류">'+''.join(f'<a href="{to("category/"+key+"/" if key else "posts/",path)}" data-cat-link="{"category/"+key+"/" if key else "posts/"}" '+('aria-current="page"' if key==active else '')+'>'+e(name)+'</a>' for key,name in links)+'</nav>'
 def search(path):return f'''<form class="search" role="search" method="get"><div class="field"><label for="q">글 찾기</label><input id="q" name="q" type="search" placeholder="제목·내용·도구 이름" autocomplete="off"></div><button type="submit">찾기</button><a class="reset" data-reset href="{to('posts/',path)}">초기화</a></form>'''
-def copybox(text,label='요청문 복사',kind='prompt'):
-    return f'''<section class="copy-scope" data-copy-scope><pre class="copy-text" data-copy-text>{e(text)}</pre><button class="copy" type="button" data-copy="{kind}">{label}</button><p class="copy-status" data-copy-status role="status"></p></section>'''
+def copybox(text,label='요청문 복사',kind='prompt',hint=''):
+    hint=f'<p class="copy-hint">{e(hint)}</p>' if hint else ''
+    return f'''<section class="copy-scope" data-copy-scope><pre class="copy-text" data-copy-text>{e(text)}</pre><button class="copy" type="button" data-copy="{kind}">{label}</button>{hint}<p class="copy-status" data-copy-status role="status"></p></section>'''
 def resource_guide(guide):
     # Optional text version of an image resource (resources.json "guide"): facts, steps and one copy box per prompt. Empty when absent.
     if not guide:return ''
@@ -36,7 +37,12 @@ def resource_guide(guide):
 def resource_copy(copy):
     # Optional copy box above the image (resources.json "copy"): the text to copy, a one-line template and a caution. Empty when absent.
     if not copy:return ''
-    return f'''<section class="resource-copy"><h2>{e(copy['heading'])}</h2>{copybox(copy['text'],e(copy['button']))}<h2>{e(copy['template_heading'])}</h2><p><strong>{e(copy['template'])}</strong></p><p class="notice">{e(copy['note'])}</p></section>'''
+    examples=''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k,v in copy.get('examples',[]))
+    if examples:examples=f'<dl class="copy-examples">{examples}</dl>'
+    return f'''<section class="resource-copy"><h2>{e(copy['heading'])}</h2>{copybox(copy['text'],e(copy['button']),hint=copy.get('hint',''))}<h2>{e(copy['template_heading'])}</h2><p><strong>{e(copy['template'])}</strong></p>{examples}<p class="notice">{e(copy['note'])}</p></section>'''
+def resource_title(r):
+    # h1 of a resource page. Optional "title_lines" only sets where a narrow screen may break it; the text stays the title.
+    return ' '.join(f'<span class="title-line">{e(x)}</span>' for x in r['title_lines']) if 'title_lines' in r else e(r['title'])
 def resource_source(r):
     # Optional source line (resources.json "fact" + "link"). Empty when absent.
     if 'fact' not in r:return ''
@@ -116,7 +122,7 @@ def build(data,challenges,out,resources=None):
         # Standalone image resource: the page shows the original PNG (long-press to save on phones) and a download button.
         target=out/'downloads'/r['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(V3/'inputs'/r['source'],target);generated.append('downloads/'+r['file'])
         resource_path='resources/'+r['slug']+'/index.html';image=to('downloads/'+r['file'],resource_path);size=target.stat().st_size
-        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{e(r['title'])}</h1><p class="intro">{e(r['intro'])}</p><div class="body">{resource_copy(r.get('copy'))}<img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p>{resource_guide(r.get('guide'))}{resource_source(r)}</div></main>'''+foot(resource_path)
+        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{resource_title(r)}</h1><p class="intro">{e(r['intro'])}</p><div class="body">{resource_copy(r.get('copy'))}<img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p>{resource_guide(r.get('guide'))}{resource_source(r)}</div></main>'''+foot(resource_path)
         write(resource_path,page(r['title'],resource_body,resource_path))
     from landing import build_landing
     build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS,resources['resources'])
