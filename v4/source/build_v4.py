@@ -28,12 +28,16 @@ def copybox(text,label='요청문 복사',kind='prompt',hint=''):
     hint=f'<p class="copy-hint">{e(hint)}</p>' if hint else ''
     return f'''<section class="copy-scope" data-copy-scope><pre class="copy-text" data-copy-text>{e(text)}</pre><button class="copy" type="button" data-copy="{kind}">{label}</button>{hint}<p class="copy-status" data-copy-status role="status"></p></section>'''
 def resource_guide(guide):
-    # Optional text version of an image resource (resources.json "guide"): facts, steps and one copy box per prompt. Empty when absent.
+    # Optional text version of an image resource (resources.json "guide"): facts, steps and one copy box per prompt ("prompts" is optional too). Empty when absent.
     if not guide:return ''
     facts=''.join(f'<dt>{e(k)}</dt><dd>{e(v)}</dd>' for k,v in guide['facts'])
     steps=''.join(f'<li>{e(x)}</li>' for x in guide['steps'])
-    prompts=''.join(copybox(x,'이 말 복사') for x in guide['prompts'])
-    return f'''<section class="resource-guide"><p class="eyebrow">{e(guide['eyebrow'])}</p><h2>{e(guide['heading'])}</h2><dl class="facts">{facts}</dl><h3>시작하는 법</h3><ol>{steps}</ol><h3>이렇게 시켜 보세요</h3>{prompts}<p class="notice">{e(guide['note'])}</p></section>'''
+    prompts='<h3>이렇게 시켜 보세요</h3>'+''.join(copybox(x,'이 말 복사') for x in guide['prompts']) if 'prompts' in guide else ''
+    return f'''<section class="resource-guide"><p class="eyebrow">{e(guide['eyebrow'])}</p><h2>{e(guide['heading'])}</h2><dl class="facts">{facts}</dl><h3>시작하는 법</h3><ol>{steps}</ol>{prompts}<p class="notice">{e(guide['note'])}</p></section>'''
+def resource_action(action):
+    # Optional main button right below the intro (resources.json "action"): an outside link that opens in a new tab. Empty when absent.
+    if not action:return ''
+    return f'''<a class="button primary resource-action" href="{e(action['url'])}" target="_blank" rel="noopener"><strong>{e(action['label'])}<small>{e(action['note'])}</small></strong><span aria-hidden="true">↗</span></a>'''
 def resource_copy(copy):
     # Optional copy box above the image (resources.json "copy"): the text to copy, a one-line template and a caution. Empty when absent.
     if not copy:return ''
@@ -123,7 +127,7 @@ def build(data,challenges,out,resources=None):
         # Standalone image resource: the page shows the original PNG (long-press to save on phones) and a download button.
         target=out/'downloads'/r['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(V3/'inputs'/r['source'],target);generated.append('downloads/'+r['file'])
         resource_path='resources/'+r['slug']+'/index.html';image=to('downloads/'+r['file'],resource_path);size=target.stat().st_size
-        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{resource_title(r)}</h1><p class="intro">{e(r['intro'])}</p><div class="body">{resource_copy(r.get('copy'))}<img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p>{resource_guide(r.get('guide'))}{resource_source(r)}</div></main>'''+foot(resource_path)
+        resource_body=head(resource_path,'자료')+f'''<main class="reading resource-page" id="main"><a class="back" href="{to('resources/',resource_path)}">← 자료 목록 보기</a><p class="eyebrow">그림 자료</p><h1>{resource_title(r)}</h1><p class="intro">{e(r['intro'])}</p><div class="body">{resource_action(r.get('action'))}{resource_copy(r.get('copy'))}<img src="{image}" width="{r['width']}" height="{r['height']}" alt="{e(r['alt'])}" style="width:100%;border:1px solid var(--rule);margin:23px 0 0"><a class="download" data-download href="{image}" download="{e(r['file'])}"><span>{e(r['button'])}<small>{e(r['file'])} · {r['width']}×{r['height']} PNG · {size:,} bytes</small></span><span aria-hidden="true">↓</span></a><p>{e(r['hint'])}</p>{resource_guide(r.get('guide'))}{resource_source(r)}</div></main>'''+foot(resource_path)
         write(resource_path,page(r['title'],resource_body,resource_path))
     from landing import build_landing
     build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS,resources['resources'])
