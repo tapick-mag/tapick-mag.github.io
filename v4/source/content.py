@@ -88,11 +88,17 @@ def validate_resources(resources,data):
             text=lambda v:isinstance(v,str) and v.strip()
             require(isinstance(guide,dict) and all(text(guide.get(f)) for f in ['eyebrow','heading','note']),f'{slug}: guide의 머리·제목·주의는 글이어야 합니다.')
             require(isinstance(guide.get('facts'),list) and guide['facts'] and all(isinstance(x,list) and len(x)==2 and all(text(v) for v in x) for x in guide['facts']),f'{slug}: guide.facts는 [이름, 값] 글 짝의 목록입니다.')
-            require(all(isinstance(guide.get(f),list) and guide[f] and all(text(v) for v in guide[f]) for f in ['steps','prompts']),f'{slug}: guide.steps·prompts는 글 목록입니다.')
+            # prompts is optional; when present it must be a non-empty string list like steps.
+            require(all(isinstance(guide.get(f),list) and guide[f] and all(text(v) for v in guide[f]) for f in ['steps']+(['prompts'] if 'prompts' in guide else [])),f'{slug}: guide.steps·prompts는 글 목록입니다.')
         if 'title_lines' in item:
             # Optional line breaks for the page's h1: the lines joined by a space are the title.
             lines=item['title_lines']
             require(isinstance(lines,list) and lines and all(isinstance(x,str) and x.strip() for x in lines) and ' '.join(lines)==item['title'],f'{slug}: title_lines는 빈칸으로 이으면 title과 같은 글 목록이어야 합니다.')
+        if 'action' in item:
+            # Optional outside link shown as the main button right below the intro.
+            action=item['action']
+            require(isinstance(action,dict) and all(isinstance(action.get(f),str) and action[f].strip() for f in ['label','note','url']) and action['url'].startswith('https://'),f'{slug}: action의 단추 글·작은 글·주소(https)는 비지 않은 글이어야 합니다.')
+            if 'hint' in action:require(isinstance(action['hint'],str) and action['hint'].strip(),f'{slug}: action.hint는 비지 않은 글이어야 합니다.')
         if 'copy' in item:
             copy=item['copy']
             # Optional copy box shown above the image: the text to copy, a one-line template and a caution.
