@@ -98,6 +98,7 @@ def validate_resources(resources,data):
             # Optional outside link shown as the main button right below the intro.
             action=item['action']
             require(isinstance(action,dict) and all(isinstance(action.get(f),str) and action[f].strip() for f in ['label','note','url']) and action['url'].startswith('https://'),f'{slug}: action의 단추 글·작은 글·주소(https)는 비지 않은 글이어야 합니다.')
+            if 'hint' in action:require(isinstance(action['hint'],str) and action['hint'].strip(),f'{slug}: action.hint는 비지 않은 글이어야 합니다.')
         if 'copy' in item:
             copy=item['copy']
             # Optional copy box shown above the image: the text to copy, a one-line template and a caution.

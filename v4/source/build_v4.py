@@ -35,9 +35,10 @@ def resource_guide(guide):
     prompts='<h3>이렇게 시켜 보세요</h3>'+''.join(copybox(x,'이 말 복사') for x in guide['prompts']) if 'prompts' in guide else ''
     return f'''<section class="resource-guide"><p class="eyebrow">{e(guide['eyebrow'])}</p><h2>{e(guide['heading'])}</h2><dl class="facts">{facts}</dl><h3>시작하는 법</h3><ol>{steps}</ol>{prompts}<p class="notice">{e(guide['note'])}</p></section>'''
 def resource_action(action):
-    # Optional main button right below the intro (resources.json "action"): an outside link that opens in a new tab. Empty when absent.
+    # Optional main button right below the intro (resources.json "action"): an outside link that opens in a new tab, with an optional "hint" paragraph under it. Empty when absent.
     if not action:return ''
-    return f'''<a class="button primary resource-action" href="{e(action['url'])}" target="_blank" rel="noopener"><strong>{e(action['label'])}<small>{e(action['note'])}</small></strong><span aria-hidden="true">↗</span></a>'''
+    hint=f'<p class="action-hint">{e(action["hint"])}</p>' if 'hint' in action else ''
+    return f'''<a class="button primary resource-action" href="{e(action['url'])}" target="_blank" rel="noopener"><strong>{e(action['label'])}<small>{e(action['note'])}</small></strong><span aria-hidden="true">↗</span></a>{hint}'''
 def resource_copy(copy):
     # Optional copy box above the image (resources.json "copy"): the text to copy, a one-line template and a caution. Empty when absent.
     if not copy:return ''

@@ -12,3 +12,4 @@
 .resource-copy h2{margin:0 0 12px}.resource-copy .copy-scope{margin:0 0 28px}
 .resource-copy .copy-hint{font-size:16px;line-height:1.7;margin:14px 0 0}.copy-examples{margin:18px 0 0;font-size:16px;line-height:1.7}.copy-examples>div+div{margin-top:12px}.copy-examples dt{font-size:14px;color:var(--muted)}.copy-examples dd{margin:0}.title-line{display:inline-block}
 .resource-action{display:flex;min-height:72px}.resource-action strong{font-weight:inherit}.resource-action small{display:block;font-size:13px;font-weight:400}
+.body>.action-hint{margin:14px 0 0}
