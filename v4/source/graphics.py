@@ -10,9 +10,8 @@ def scene(title,body,bg='#E6E5DB'):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><title>{html.escape(title)}</title><rect width="960" height="600" fill="{bg}"/><g font-family="Pretendard,Apple SD Gothic Neo,Noto Sans KR,sans-serif" fill="#171717">{body}</g></svg>'
 def graphics():
     art={}
-    art['vibe-coding.svg']=scene('만들어 볼 할 일 화면을 그린 태픽 자체 그림',txt(48,78,'작게 만드는 내 할 일 화면')+rect(49,128,862,355,'#171717')+rect(75,155,810,302)+txt(104,214,'오늘 할 일',46)+rect(105,245,363,75,'#D9FF43')+txt(126,296,'작은 기능 하나',42)+rect(105,344,363,75)+txt(126,394,'직접 눌러 보기',42)+person(712,280)+txt(48,556,'챌린지 목표 · 직접 만들어 볼 화면',30),'#D9FF43')
-    art['prompt-lab.svg']=scene('같은 메모를 두 요청문으로 정리해 보는 챌린지 결과물',txt(48,78,'같은 메모, 다른 요청문')+rect(49,132,405,350)+rect(504,132,405,350)+txt(78,197,'요청문 A',46)+txt(533,197,'요청문 B',46)+rect(78,229,347,75,'#D9FF43')+txt(98,281,'결정만 모으기',42)+rect(533,229,347,75,'#D9FF43')+txt(553,281,'할 일 나누기',42)+'<path d="M81 347H408M81 393H350M536 347H860M536 393H801" stroke="#92988A" stroke-width="8"/>'+txt(48,556,'챌린지 목표 · 두 요청문 비교하기',30),'#D9FF43')
     art['generic.svg']=scene('새 글의 그림은 준비 중입니다',txt(56,252,'이 글의 그림은',62)+txt(56,342,'아직 준비 중입니다.',62)+txt(56,514,'임시 표시 · 다른 글의 그림을 대신 쓰지 않습니다',30))
     return art
 
-CAPTIONS={'vibe-coding.svg':'할 일을 적고 상태를 바꾸는 작은 화면을 만드는 챌린지 목표입니다.','prompt-lab.svg':'같은 메모를 서로 다른 요청문으로 정리해 비교하는 챌린지 목표입니다.'}
+# Alt text per drawing, e.g. {'name.svg':'...'}. A post drawing without one uses the post summary.
+CAPTIONS={}

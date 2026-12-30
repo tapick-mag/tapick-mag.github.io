@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Public tapick site data (v4 design). Validate before changing data or generated pages."""
 from pathlib import Path
-from datetime import date,datetime
+from datetime import date
 import argparse,json,re,sys
 V3=Path(__file__).resolve().parents[1]
-STATES={'upcoming':'모집 예정','open':'모집 중','full':'정원 마감','closed':'접수 종료','running':'진행 중','ended':'종료'}
 
 def require(ok,message):
     if not ok:raise ValueError(message)
 def key(value):return isinstance(value,str) and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',value)
-def validate(data,challenges):
+def validate(data):
     cats=data.get('categories',[]);require(isinstance(cats,list) and cats,'중앙 분류 등록 목록이 필요합니다.')
     keys=[];orders=[]
     for category in cats:
@@ -44,30 +43,7 @@ def validate(data,challenges):
         slugs.append(slug)
     require(len(slugs)==len(set(slugs)),'중복된 글 주소 키입니다.')
     require(data.get('featured') is None or data['featured'] in slugs,'대표 글 주소 키를 확인하세요.')
-    require(challenges.get('registration')=='preparing','접수 서버가 없으므로 챌린지 신청은 preparing 상태만 허용합니다.')
-    require(not challenges.get('cohorts'),'확정된 기수가 없으므로 공개 데이터에 기수를 넣지 않습니다.')
-    topic_ids=[]
-    for topic in challenges.get('topics',[]):
-        require(key(topic.get('id')) and topic.get('title') and topic.get('description'),'챌린지 주제 ID·제목·설명이 필요합니다.');topic_ids.append(topic['id'])
-    require(len(topic_ids)==len(set(topic_ids)),'챌린지 주제 ID가 중복됐습니다.')
-    require(challenges.get('waitlist_url','').startswith('https://docs.google.com/forms/'),'알림 신청 주소는 https://docs.google.com/forms/ 로 시작하는 구글 폼이어야 합니다.')
-    challenge=challenges.get('challenge');require(isinstance(challenge,dict),'확정된 챌린지(challenge)가 필요합니다.')
-    require(all(isinstance(challenge.get(f),str) and challenge[f].strip() for f in ['eyebrow','title','summary','button','when','needs','how','keeps']),'챌린지 표시·제목·한 줄·버튼·언제·준비물·어떻게·남는 것이 비어 있습니다.')
-    days=challenge.get('days');require(isinstance(days,list) and len(days)==3 and all(isinstance(d,str) and d.strip() for d in days),'챌린지 days는 빈 값 없는 3개여야 합니다.')
-    ids=[];pairs=[]
-    for cohort in challenges.get('cohorts',[]):
-        require(key(cohort.get('id')),'기수 고유 ID가 올바르지 않습니다.')
-        require(cohort.get('topic_id') in topic_ids,'등록되지 않은 챌린지 주제입니다.')
-        require(type(cohort.get('number')) is int and cohort['number']>0,'기수 번호는 양의 정수입니다.')
-        require(type(cohort.get('capacity')) is int and cohort['capacity']>0,'정원은 양의 정수입니다.')
-        require(cohort.get('state') in STATES,'모집 상태를 확인하세요.')
-        times=[datetime.fromisoformat(cohort.get(f,'')) for f in ['registration_start','registration_end','starts_at','ends_at']]
-        require(all(t.tzinfo for t in times) and times[0]<times[1]<=times[2]<times[3],'모집·진행 일정의 순서와 시간대가 올바르지 않습니다.')
-        require(not any(f in cohort for f in ['applicants','applications','email','phone','members']),'정적 데이터에 개인정보·개인 접수 내역을 넣지 않습니다.')
-        ids.append(cohort['id']);pairs.append((cohort['topic_id'],cohort['number']))
-    require(len(ids)==len(set(ids)),'기수 고유 ID가 중복됐습니다.')
-    require(len(pairs)==len(set(pairs)),'같은 주제의 기수 번호가 중복됐습니다.')
-    return data,challenges
+    return data
 
 def validate_resources(resources,data):
     """Standalone resources (not attached to a post), e.g. an image guide. Shown first on /resources/."""
@@ -113,34 +89,30 @@ def validate_resources(resources,data):
     return resources
 def load_resources(path,data):return validate_resources(json.loads(Path(path).read_text()),data) if Path(path).exists() else {'resources':[]}
 
-def load(path,challenge_path):return validate(json.loads(Path(path).read_text()),json.loads(Path(challenge_path).read_text()))
+def load(path):return validate(json.loads(Path(path).read_text()))
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,default=V3/'inputs/content.json')
-    parser.add_argument('--challenge-data',type=Path,default=V3/'inputs/challenges.json')
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('validate')
-    for name in ['add','category-add','topic-add','cohort-add']:sub.add_parser(name).add_argument('--file',type=Path,required=True)
+    for name in ['add','category-add']:sub.add_parser(name).add_argument('--file',type=Path,required=True)
     change=sub.add_parser('set-category');change.add_argument('slug');change.add_argument('category')
     build=sub.add_parser('build');build.add_argument('--out',type=Path,default=V3.parent/'docs')
     args=parser.parse_args()
     try:
-        data,challenges=load(args.data,args.challenge_data)
-        if args.command=='validate':print(json.dumps({'valid':True,'categories':len(data['categories']),'posts':len(data['posts']),'topics':len(challenges['topics']),'cohorts':len(challenges['cohorts'])}));return
+        data=load(args.data)
+        if args.command=='validate':print(json.dumps({'valid':True,'categories':len(data['categories']),'posts':len(data['posts'])}));return
         if args.command=='build':
             from build_v4 import build
-            build(data,challenges,args.out);return
+            build(data,args.out);return
         if args.command=='set-category':
             post=next((p for p in data['posts'] if p['slug']==args.slug),None);require(post is not None,'변경할 글이 없습니다.');post['primary_category']=args.category
         else:
             item=json.loads(args.file.read_text())
             if args.command=='add':data['posts'].append(item)
             elif args.command=='category-add':data['categories'].append(item)
-            elif args.command=='topic-add':challenges['topics'].append(item)
-            elif args.command=='cohort-add':challenges['cohorts'].append(item)
-        validate(data,challenges)
-        target=args.challenge_data if args.command in ['topic-add','cohort-add'] else args.data
-        target.write_text(json.dumps(challenges if target==args.challenge_data else data,ensure_ascii=False,indent=2)+'\n')
-        print(json.dumps({'updated':str(target),'command':args.command},ensure_ascii=False))
+        validate(data)
+        args.data.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+        print(json.dumps({'updated':str(args.data),'command':args.command},ensure_ascii=False))
     except (ValueError,KeyError,TypeError) as error:parser.exit(2,'입력 오류: '+str(error)+'\n')
 if __name__=='__main__':main()
