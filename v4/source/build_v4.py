@@ -5,6 +5,8 @@ from posixpath import dirname,relpath
 import json,html,hashlib,shutil,argparse
 from content import V3,load,validate,load_resources
 ROOT=V3.parent
+# Retired public addresses that may still be shared. Each keeps a small page that sends visitors home; none is in sitemap.xml.
+MOVED_HOME=['challenges/','challenges/topics/prompt-lab/','challenges/topics/vibe-coding/','images/prompt-lab/','images/vibe-coding/']
 
 def e(text):return html.escape(str(text),quote=True)
 def to(target,path):
@@ -13,9 +15,13 @@ def to(target,path):
 def page(title,body,path,category='',page_type='',extra=''):
     return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>{e(title)} · 태픽</title><link rel="icon" href="{to('assets/tapick-mark.svg',path)}"><link rel="stylesheet" href="{to('site.css',path)}"><script src="{to('data.js',path)}" defer></script><script src="{to('site.js',path)}" defer></script></head><body data-category="{e(category)}" data-page="{page_type}" {extra}><a class="skip" href="#main">본문으로 건너뛰기</a>{body}</body></html>'''
 def head(path,current='글'):
-    return f'''<header class="header wrap"><a class="logo" href="{to('./',path)}" aria-label="태픽 홈"><img src="{to('assets/tapick-logo.svg',path)}" width="1400" height="340" alt="tapick.mag"></a><nav aria-label="주요 메뉴"><a href="{to('posts/',path)}" {'aria-current="page"' if current=='글' else ''}>글</a><a href="{to('resources/',path)}" {'aria-current="page"' if current=='자료' else ''}>자료</a><a href="{to('challenges/',path)}" {'aria-current="page"' if current=='챌린지' else ''}>챌린지</a></nav></header>'''
+    return f'''<header class="header wrap"><a class="logo" href="{to('./',path)}" aria-label="태픽 홈"><img src="{to('assets/tapick-logo.svg',path)}" width="1400" height="340" alt="tapick.mag"></a><nav aria-label="주요 메뉴"><a href="{to('posts/',path)}" {'aria-current="page"' if current=='글' else ''}>글</a><a href="{to('resources/',path)}" {'aria-current="page"' if current=='자료' else ''}>자료</a></nav></header>'''
 def foot(path):
     return f'''<footer class="footer wrap"><span>태픽 · tapick.mag</span><a href="{to('privacy/',path)}">사이트 안내</a></footer>'''
+def moved_home(path):
+    # GitHub Pages has no server redirects: meta refresh, plus a plain link where refresh is blocked.
+    home=to('./',path)
+    return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>태픽</title><meta http-equiv="refresh" content="0; url={home}"><link rel="canonical" href="https://tapick-mag.github.io/"></head><body><p>태픽 홈으로 이동합니다. <a href="{home}">태픽 홈</a></p></body></html>'''
 def meta(post):return f'<p class="meta">{e(post["author"])} · {e(post.get("published_at") or post["created_at"])}</p>'
 def card(post,categories,path,level='h2'):
     category=next(c for c in categories if c['key']==post['primary_category'])
@@ -79,8 +85,8 @@ def illustration(post,path):
     art=post['art'];caption=CAPTIONS.get(art,post['summary'])
     return f'''<figure class="post-figure"><a href="{to('images/'+art.removesuffix('.svg')+'/',path)}" aria-label="그림 전체보기"><img class="cover" src="{to('assets/'+art,path)}" width="960" height="600" alt="{e(caption)}"></a><figcaption>태픽 자체 그림</figcaption><details class="image-actions"><summary>그림 전체보기·받기·설명 복사</summary><p>{e(caption)}</p><div class="action-row"><a href="{to('images/'+art.removesuffix('.svg')+'/',path)}">전체보기·확대 ↗</a><a download href="{to('assets/'+art,path)}">이미지 받기 ↓</a></div><div data-copy-scope><span data-copy-text hidden>{e(caption)}</span><button class="copy" data-copy="caption">짧은 설명 복사</button><p data-copy-status role="status" class="copy-status"></p></div></details></figure>'''
 
-def build(data,challenges,out,resources=None):
-    validate(data,challenges);out=Path(out)
+def build(data,out,resources=None):
+    validate(data);out=Path(out)
     resources=load_resources(V3/'inputs/resources.json',data) if resources is None else resources;out.mkdir(parents=True,exist_ok=True)
     generated=[]
     def write(path,text):
@@ -94,7 +100,7 @@ def build(data,challenges,out,resources=None):
         post['search_text']=' '.join([post['title'],post['summary'],category['name']]+post['tags']+[json.dumps(b,ensure_ascii=False) for b in post['sections']])
     write('data.js','window.TAPICK_ROOT=new URL("./",document.currentScript.src).href;window.TAPICK_DATA='+json.dumps({'categories':cats,'posts':posts},ensure_ascii=False)+';')
     for name,target in [('style.css','site.css'),('app.js','site.js')]:write(target,(V3/'source'/name).read_text()+((V3/'source/v4.css').read_text() if name=='style.css' else ''))
-    used={p['art'] for p in posts}|{t.get('art','generic.svg') for t in challenges['topics']}
+    used={p['art'] for p in posts}
     art={name:text for name,text in art.items() if name in used}
     for name,text in art.items():write('assets/'+name,text)
     # Logo, mark and Pretendard are the same bytes already published by the brand build (brand/, answer/assets/).
@@ -132,15 +138,10 @@ def build(data,challenges,out,resources=None):
         write(resource_path,page(r['title'],resource_body,resource_path))
     from landing import build_landing
     build_landing(data,posts,page,head,foot,to,write,art,CAPTIONS,resources['resources'])
-    from challenges import build_challenges
-    build_challenges(challenges,page,head,foot,to,write)
-    # Retired first-build page replaced by the v4 challenge topics.
-    for retired in ['challenges/guide/index.html']:
-        stale=out/retired
-        if stale.is_file():stale.unlink();stale.parent.rmdir()
+    for moved in MOVED_HOME:write(moved+'index.html',moved_home(moved+'index.html'))
     # Pages kept from the first public build (legacy style): brand assets, receipt route, site notice.
     legacy=['privacy/','receive/','resources/brand-assets/']
-    pages=sorted({p.removesuffix('index.html') for p in generated if p.endswith('index.html') and not p.startswith('home/')}|set(legacy))
+    pages=sorted({p.removesuffix('index.html') for p in generated if p.endswith('index.html') and not p.startswith('home/')}-set(MOVED_HOME)|set(legacy))
     write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://tapick-mag.github.io/{p}</loc></url>' for p in pages)+'</urlset>\n')
     manifest=V3/'generated.json'
     old=json.loads(manifest.read_text()).get('files',[]) if manifest.exists() else []
@@ -152,7 +153,7 @@ def build(data,challenges,out,resources=None):
             folder=stale.parent
             while folder!=out and folder.resolve().is_relative_to(out.resolve()) and not any(folder.iterdir()):folder.rmdir();folder=folder.parent
     manifest.write_text(json.dumps({'files':sorted(generated)},indent=2))
-    print(json.dumps({'output':str(out),'categories':len(cats),'listedPosts':len(visible),'publishedPosts':sum(p['state']=='published' for p in posts),'cohorts':len(challenges['cohorts']),'generatedFiles':len(generated)},ensure_ascii=False))
+    print(json.dumps({'output':str(out),'categories':len(cats),'listedPosts':len(visible),'publishedPosts':sum(p['state']=='published' for p in posts),'generatedFiles':len(generated)},ensure_ascii=False))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--data',type=Path,default=V3/'inputs/content.json');parser.add_argument('--challenges',type=Path,default=V3/'inputs/challenges.json');parser.add_argument('--out',type=Path,default=ROOT/'docs');parser.add_argument('--resources',type=Path,default=V3/'inputs/resources.json');args=parser.parse_args();data,challenges=load(args.data,args.challenges);build(data,challenges,args.out,load_resources(args.resources,data))
+    parser=argparse.ArgumentParser();parser.add_argument('--data',type=Path,default=V3/'inputs/content.json');parser.add_argument('--out',type=Path,default=ROOT/'docs');parser.add_argument('--resources',type=Path,default=V3/'inputs/resources.json');args=parser.parse_args();data=load(args.data);build(data,args.out,load_resources(args.resources,data))
